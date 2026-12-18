@@ -79,7 +79,7 @@
   let serverStatus = window.location.protocol === "file:" ? "local" : "connecting";
   let serverMessage = serverStatus === "local"
     ? "This file-based session can only save data in this browser. Open the hosted site to use shared database sync."
-    : "Checking the configured MySQL database connection.";
+    : "Checking the configured PostgreSQL database connection.";
   let serverRevision = 0;
   let serverSyncBusy = false;
   let serverWriteQueue = Promise.resolve();
@@ -153,7 +153,7 @@
     } catch (error) {
       throw new Error(`The inventory API returned an invalid response (HTTP ${response.status}).`);
     }
-    if (!response.ok) throw new Error(result.error || `MySQL API returned ${response.status}.`);
+    if (!response.ok) throw new Error(result.error || `PostgreSQL API returned ${response.status}.`);
     return result;
   }
   function persistCurrentState() {
@@ -167,13 +167,13 @@
   }
   async function pushServerState(snapshot) {
     const operation = serverWriteQueue.catch(() => {}).then(async () => {
-      setServerStatus("syncing", "Synchronizing inventory changes with the shared MySQL database.");
+      setServerStatus("syncing", "Synchronizing inventory changes with the shared PostgreSQL database.");
       const result = await requestServer("POST", snapshot);
       serverRevision = Number(result.revision) || serverRevision + 1;
     });
     serverWriteQueue = operation;
     await operation;
-    setServerStatus("connected", "Online — connected to the shared MySQL database.");
+    setServerStatus("connected", "Online — connected to the shared PostgreSQL database.");
   }
   async function syncWithServer() {
     if (!serverIsConfigured() || serverSyncBusy) return;
@@ -194,7 +194,7 @@
         }
       }
       localStateWasPresent = true;
-      setServerStatus("connected", "Online — connected to the shared MySQL database.");
+      setServerStatus("connected", "Online — connected to the shared PostgreSQL database.");
     } catch (error) {
       setServerStatus("local", `Offline — changes are saved in this browser and will synchronize when the database is reachable. ${error.message}`);
     } finally {
@@ -216,7 +216,7 @@
             await persistCurrentState();
             window.dispatchEvent(new Event("inventory:updated"));
           }
-          setServerStatus("connected", "Online — connected to the shared MySQL database.");
+          setServerStatus("connected", "Online — connected to the shared PostgreSQL database.");
         }).catch((error) => {
           setServerStatus("local", `Offline — changes are saved in this browser and will synchronize when the database is reachable. ${error.message}`);
         }).finally(() => {
@@ -337,9 +337,24 @@
     const id = sessionStorage.getItem(SESSION_KEY);
     return id ? state.users.find((user) => user.id === id) || null : null;
   }
-  function login(username, password, role) {
+  async function login(username, password, role) {
     if (!databaseIsReady) return "database-not-ready";
-    const user = state.users.find((entry) => entry.username.toLowerCase() === username.trim().toLowerCase() && entry.password === password);
+    let user = null;
+    if (serverIsConfigured() && serverStatus !== "local") {
+      // Passwords are verified by the server against the hashed value in the users table.
+      const response = await fetch("api/state.php?action=login", {
+        method: "POST", cache: "no-store", credentials: "same-origin",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({username: username.trim(), password})
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) return "server-error";
+      if (!result.ok) return "invalid";
+      user = state.users.find((entry) => entry.id === result.id) || {id: result.id, role: result.role};
+    } else {
+      // Offline / file-based session: only accounts created in this browser still hold a local password.
+      user = state.users.find((entry) => entry.username.toLowerCase() === username.trim().toLowerCase() && entry.password === password);
+    }
     if (!user) return "invalid";
     if (user.role !== role) return "role-mismatch";
     sessionStorage.setItem(SESSION_KEY, user.id);
@@ -373,11 +388,13 @@
       const user=username.value.trim(), pass=document.getElementById("password").value, role=document.getElementById("login-role").value;
       if(!role){errorNode.textContent="Choose whether you are signing in as Owner or Staff.";document.getElementById("login-role").focus();return;}
       if(!user||!pass){errorNode.textContent="Enter both your username and password.";return;}
-      const result=Inventory.login(user,pass,role);
+      Inventory.login(user,pass,role).catch(()=>"server-error").then((result)=>{
+      if(result==="server-error"){errorNode.textContent="Could not reach the database to check your password. Please try again.";return;}
       if(result==="database-not-ready"){errorNode.textContent="The local database is still loading. Please try again in a moment.";return;}
       if(result==="role-mismatch"){errorNode.textContent="That account does not have the selected role. Choose the correct role and try again.";return;}
       if(result!=="success"){errorNode.textContent="That username and password do not match. Please try again.";return;}
       location.href="dashboard.html";
+      });
     });
     const menuToggle=document.querySelector(".menu-toggle"), nav=document.querySelector(".site-nav");
     menuToggle.addEventListener("click",()=>{const open=nav.classList.toggle("open");menuToggle.setAttribute("aria-expanded",String(open));});
