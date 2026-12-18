@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#a72e28">
+  <title>Inventory Dashboard | Premier Samgyupsal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" onerror="this.onerror=null;this.href='style.css'">
+</head>
+<body class="dashboard-page">
+  <div class="dashboard-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand sidebar-brand" href="index.html"><span class="brand-mark">PS</span><span>PREMIER <b>SAMGYUPSAL</b></span></a>
+      <p class="sidebar-label">WORKSPACE</p>
+      <nav class="sidebar-nav" aria-label="Dashboard navigation">
+        <button class="nav-item active" data-view="overview"><span>⌂</span>Overview</button>
+        <button class="nav-item" data-view="inventory"><span>▦</span>Stock management</button>
+        <button class="nav-item" data-view="transactions"><span>↕</span>Stock in / out</button>
+        <button class="nav-item" data-view="alerts"><span>⌁</span>Low-stock alerts <b class="nav-count" id="alert-count">0</b></button>
+        <button class="nav-item" data-view="expiry"><span>◷</span>Expiry monitoring</button>
+        <p class="sidebar-label owner-nav-label">MANAGEMENT</p>
+        <button class="nav-item owner-only" data-view="reports"><span>▤</span>Reports</button>
+        <button class="nav-item owner-only" data-view="users"><span>♙</span>User accounts</button>
+        <button class="nav-item owner-only" data-view="settings"><span>⚙</span>Settings</button>
+      </nav>
+      <div class="sidebar-bottom"><div class="sidebar-tip"><span>✦</span><b>Good stock habits</b><p>Record deliveries and usage as they happen to keep counts accurate.</p></div><button class="sidebar-home" onclick="location.href='index.html'">← Back to home</button></div>
+    </aside>
+    <main class="dashboard-main">
+      <header class="dash-topbar"><button class="mobile-menu" id="mobile-menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar">☰</button><div class="breadcrumb">Premier Samgyupsal <span>/</span> <b id="page-breadcrumb">Overview</b></div><div class="topbar-right"><span class="today-date" id="today-date"></span><span class="user-avatar" id="user-avatar">P</span><span class="user-identity"><b id="user-name">User</b><small id="user-role">Staff</small></span><button class="logout-button" id="logout-button" title="Log out" aria-label="Log out">↪</button></div></header>
+      <section id="view-container" class="view-container" aria-live="polite"></section>
+    </main>
+  </div>
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+  <div id="modal-root"></div>
+  <script>
+    function loadScriptFrom(paths) {
+      return new Promise((resolve, reject) => {
+        let index = 0;
+        function tryNext() {
+          if (index >= paths.length) {
+            reject(new Error(`Unable to load script: ${paths.join(" or ")}`));
+            return;
+          }
+          const script = document.createElement("script");
+          script.src = paths[index++];
+          script.onload = resolve;
+          script.onerror = () => { script.remove(); tryNext(); };
+          document.body.appendChild(script);
+        }
+        tryNext();
+      });
+    }
+    loadScriptFrom(["js/app.js", "app.js"])
+      .then(() => window.Inventory.ready)
+      .then(() => loadScriptFrom(["js/dashboard.js", "dashboard.js"]))
+      .catch((error) => {
+        console.error("Could not initialize the local inventory database:", error);
+        const notice = document.createElement("div");
+        notice.className = "database-error";
+        notice.setAttribute("role", "alert");
+        notice.textContent = `The local inventory database could not be opened: ${error.message}`;
+        document.body.prepend(notice);
+      });
+  </script>
+</body>
+</html>
