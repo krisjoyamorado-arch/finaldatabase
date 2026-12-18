@@ -7,15 +7,15 @@ The uploaded project is currently a PHP + MySQL application, not a PostgreSQL ap
 - `db.php` creates a `mysql:` PDO connection.
 - `state.php` calls MySQL stored procedures (`sp_get_inventory_state` and `sp_save_inventory_state`).
 - `Dockerfile` installs `pdo_mysql`.
-- `database/database.sql` originally used MySQL-only syntax.
+- `normalization/database.sql` originally used MySQL-only syntax.
 - `app.js` sends a single JSON state snapshot to `api/state.php`, but the ZIP contains `state.php` at the project root and no `api/` directory.
 
-The supplied replacement `database/database.sql` is a normalized PostgreSQL relational schema. It is **not a drop-in replacement** for the current backend. To run that schema on Railway, the PHP backend must also be migrated to PDO_PGSQL and rewritten to read/write the normalized tables (or a compatible API layer must be added). Merely importing the SQL file will not make the current PHP app connect.
+The supplied replacement `normalization/database.sql` is a normalized PostgreSQL relational schema. It is **not a drop-in replacement** for the current backend. To run that schema on Railway, the PHP backend must also be migrated to PDO_PGSQL and rewritten to read/write the normalized tables (or a compatible API layer must be added). Merely importing the SQL file will not make the current PHP app connect.
 
 InfinityFree free hosting provides MySQL, not a PostgreSQL server. Its MySQL server is only reachable from PHP code running inside the InfinityFree hosting account. Therefore, one identical PostgreSQL database cannot be used by both Railway and InfinityFree. Choose one of these deployment paths:
 
 - **PostgreSQL path:** migrate the PHP backend to PostgreSQL and deploy the app + PostgreSQL on Railway.
-- **InfinityFree path:** keep/adapt the app for MySQL and import a MySQL-compatible schema into InfinityFree. Do not import the PostgreSQL `database/database.sql` there.
+- **InfinityFree path:** keep/adapt the app for MySQL and import a MySQL-compatible schema into InfinityFree. Do not import the PostgreSQL `normalization/database.sql` there.
 
 ## A. Push the project to GitHub
 
@@ -65,7 +65,7 @@ If Git says `remote origin already exists`, use `git remote set-url origin YOUR-
 1. Open the PostgreSQL service's **Connect** area and copy its connection details.
 2. Connect with a PostgreSQL client such as `psql`, pgAdmin, or another PostgreSQL GUI.
 3. Select the database Railway created.
-4. Execute the replacement `database/database.sql`.
+4. Execute the replacement `normalization/database.sql`.
 5. Confirm that the tables exist: `categories`, `suppliers`, `users`, `inventory_items`, `stock_transactions`, `app_settings`, `activity_logs`, `system_metadata`, and `inventory_audit`.
 
 ### 3. Deploy the PHP application
@@ -98,13 +98,13 @@ Do not treat a successful Railway deployment as proof that the database integrat
 
 ## C. InfinityFree deployment — MySQL route
 
-This is a separate MySQL deployment. The PostgreSQL `database/database.sql` file cannot be imported into InfinityFree.
+This is a separate MySQL deployment. The PostgreSQL `normalization/database.sql` file cannot be imported into InfinityFree.
 
 1. Sign in to your InfinityFree account and open the hosting Control Panel.
 2. Open **MySQL Databases** and create a database.
 3. Record the exact database name, username, hostname, and password shown by the control panel. Do not use `localhost`; InfinityFree assigns a hostname such as `sqlXXX.infinityfree.com`.
 4. Open the database's phpMyAdmin link.
-5. Select the new database and import a **MySQL-compatible** schema. The original uploaded `database/database.sql` is MySQL-flavoured, but it stores the whole app state in a JSON payload and is not the normalized PostgreSQL schema supplied here. If using the original MySQL backend, import the MySQL version of its schema and keep the PHP backend consistent with it.
+5. Select the new database and import a **MySQL-compatible** schema. The original uploaded `normalization/database.sql` is MySQL-flavoured, but it stores the whole app state in a JSON payload and is not the normalized PostgreSQL schema supplied here. If using the original MySQL backend, import the MySQL version of its schema and keep the PHP backend consistent with it.
 6. Upload the PHP, HTML, CSS, and JavaScript website files into the account's `htdocs` directory using the InfinityFree File Manager or FTP.
 7. Make sure the site's entry page (`index.html` or `index.php`) is directly inside `htdocs`, not nested inside an extra project folder.
 8. Update the MySQL connection configuration in `db.php` with the exact InfinityFree database hostname, database name, username, and hosting-account database password. Do not put these credentials in a public GitHub repository.
