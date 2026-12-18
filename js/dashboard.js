@@ -50,7 +50,7 @@
     const connected=app.serverStatus==="connected";
     const syncing=app.serverStatus==="syncing"||app.serverStatus==="connecting";
     badge.className=`status-badge ${connected?"status-in-stock":syncing?"status-expiring-soon":"status-low-stock"}`;
-    badge.textContent=connected?"Online · MySQL":syncing?"Synchronizing":"Offline · Local fallback";
+    badge.textContent=connected?"Online · PostgreSQL":syncing?"Synchronizing":"Offline · Local fallback";
     description.textContent=app.serverMessage;
   }
   window.addEventListener("inventory:persistence-error",(event)=>toast(event.detail.message,"error"));
@@ -291,7 +291,7 @@
     if(!owner){renderDenied();return;}
     const connected=app.serverStatus==="connected";
     const syncing=app.serverStatus==="syncing"||app.serverStatus==="connecting";
-    const statusText=connected?"Online · MySQL":syncing?"Synchronizing":"Offline · Local fallback";
+    const statusText=connected?"Online · PostgreSQL":syncing?"Synchronizing":"Offline · Local fallback";
     const syncHelp=location.protocol==="file:"
       ?"This file-based session only saves data in this browser and cannot synchronize to a shared database."
       :"Offline edits are kept in this browser and automatically synchronized when the shared database becomes reachable.";
